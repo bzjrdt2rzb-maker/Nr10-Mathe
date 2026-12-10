@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mathe-Arena</title>
+  <meta name="description" content="Mathe-Arena: Mathematik 1 spielend lernen. Minispiele zu Logik, Mengen, Gruppen, Kryptographie, Vektoren, Matrizen, Analysis und Boolescher Algebra.">
+  <meta name="theme-color" content="#0d1330">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mathe">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Symbole (24er-Raster, 2px Strich, currentColor) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.6v14.8a1 1 0 0 0 1.5.9l12.2-7.4a1 1 0 0 0 0-1.8L8.5 3.7A1 1 0 0 0 7 4.6Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5.5v13l9-6.5Z"/><path d="M18 5v14"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c3 0 4.5 10 8 10H21M3 17h3.5c1.4 0 2.4-2.1 3.3-4.4M14.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7Z"/><path d="m12 9 5 6M17 9l-5 6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="m17 9 5 6M22 9l-5 6"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 24 24"><path d="M4 12h3l2-5 4 10 2-5h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13h6l-1 8 8-10h-6Z"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5 12 5l10 4.5-10 4.5Z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/><path d="M8 7h7M8 10.5h5"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+
+    <!-- Kapitel -->
+    <symbol id="c-logik" viewBox="0 0 24 24"><path d="M3 18 8 6l5 12"/><path d="M14 9h7v5"/></symbol>
+    <symbol id="c-mengen" viewBox="0 0 24 24"><circle cx="9" cy="10" r="6"/><circle cx="15" cy="10" r="6"/><circle cx="12" cy="15.5" r="6"/></symbol>
+    <symbol id="c-algebra" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M21 12h-3M12 21v-3M3 12h3"/><path d="M12 12l4-3"/><circle cx="12" cy="12" r="1.3"/></symbol>
+    <symbol id="c-lina" viewBox="0 0 24 24"><path d="M7 4H5v16h2M17 4h2v16h-2"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" stroke-width="2.6"/></symbol>
+    <symbol id="c-analysis" viewBox="0 0 24 24"><path d="M3 20h18M4 3v17"/><path d="M5 17c3 0 4-10 7-10s3 6 5 6 2-4 3-5"/></symbol>
+    <symbol id="c-bool" viewBox="0 0 24 24"><path d="M6 5h6a7 7 0 0 1 0 14H6Z"/><path d="M2 9h4M2 15h4M19 12h3"/></symbol>
+
+    <!-- Minispiele -->
+    <symbol id="g-wahrheitstafel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 8.5h18M9 3v18M15 3v18"/><path d="m16.5 13 1.3 1.3 2-2.3M16.5 17.5l3 0"/></symbol>
+    <symbol id="g-aequivalenz" viewBox="0 0 24 24"><rect x="2.5" y="5" width="7" height="14" rx="2"/><rect x="14.5" y="5" width="7" height="14" rx="2"/><path d="M10.5 10.5h3M10.5 13.5h3"/></symbol>
+    <symbol id="g-schluss" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 6 6"/><path d="M7.5 10h5M10.5 8l2 2-2 2"/></symbol>
+    <symbol id="g-induktion" viewBox="0 0 24 24"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M17 4h2v2"/></symbol>
+    <symbol id="g-venn" viewBox="0 0 24 24"><circle cx="9" cy="12" r="6.5"/><circle cx="15" cy="12" r="6.5"/><path d="M12 6.8c1.5 1.3 2.3 3.1 2.3 5.2s-.8 3.9-2.3 5.2c-1.5-1.3-2.3-3.1-2.3-5.2s.8-3.9 2.3-5.2Z" fill="currentColor" fill-opacity=".45"/></symbol>
+    <symbol id="g-mengen" viewBox="0 0 24 24"><path d="M8 4c-2 0-2.5 1.5-2.5 3v2.5c0 1-.7 2.5-2 2.5 1.3 0 2 1.5 2 2.5V17c0 1.5.5 3 2.5 3M16 4c2 0 2.5 1.5 2.5 3v2.5c0 1 .7 2.5 2 2.5-1.3 0-2 1.5-2 2.5V17c0 1.5-.5 3-2.5 3"/><path d="M10 12h.01M14 12h.01" stroke-width="3"/></symbol>
+    <symbol id="g-relation" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></symbol>
+    <symbol id="g-abbildung" viewBox="0 0 24 24"><rect x="2.5" y="3" width="6" height="18" rx="3"/><rect x="15.5" y="3" width="6" height="18" rx="3"/><path d="M5.5 8h12M15 6l2.5 2L15 10M5.5 16h12M15 14l2.5 2L15 18"/></symbol>
+    <symbol id="g-permutation" viewBox="0 0 24 24"><path d="M5 8a7 7 0 0 1 12-3l2 2"/><path d="M19 3v4h-4"/><path d="M19 16a7 7 0 0 1-12 3l-2-2"/><path d="M5 21v-4h4"/></symbol>
+    <symbol id="g-modulo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12 12 6M12 12l4.5 2.5"/><path d="M12 3v1.5M21 12h-1.5M12 21v-1.5M3 12h1.5"/></symbol>
+    <symbol id="g-gruppentafel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 3v18M15 9v12M9 15h12"/><path d="M5 5.5l2 1.5M5 7l2-1.5" stroke-width="1.5"/></symbol>
+    <symbol id="g-euklid" viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M6 7h12M6 12h12M6 17h12"/></symbol>
+    <symbol id="g-krypto" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v3"/></symbol>
+    <symbol id="g-vektor" viewBox="0 0 24 24"><path d="M4 20 18 6"/><path d="M11 6h7v7"/><path d="M4 20h7" stroke-dasharray="2 2.5"/></symbol>
+    <symbol id="g-matrix" viewBox="0 0 24 24"><path d="M6 4H4v16h2M18 4h2v16h-2"/><rect x="7.5" y="7" width="3.5" height="3.5" rx=".8"/><rect x="13" y="7" width="3.5" height="3.5" rx=".8"/><rect x="7.5" y="13.5" width="3.5" height="3.5" rx=".8"/><rect x="13" y="13.5" width="3.5" height="3.5" rx=".8" fill="currentColor"/></symbol>
+    <symbol id="g-lgs" viewBox="0 0 24 24"><path d="M4 5h6M4 10h10M4 15h14M4 20h16"/><path d="M14 5h6" stroke-dasharray="1.5 2.5"/></symbol>
+    <symbol id="g-ableitung" viewBox="0 0 24 24"><path d="M3 18c4 0 6-12 10-12s5 6 8 6"/><path d="M5 14l10-10" stroke-dasharray="2 2.5"/><circle cx="10" cy="9" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="g-grenzwert" viewBox="0 0 24 24"><path d="M3 18c4-8 8-11 18-11"/><path d="M3 7h18" stroke-dasharray="2 2.5"/><path d="m17 4 3 3-3 3"/></symbol>
+    <symbol id="g-graph" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M5 16c2.5 0 3-8 6-8s3.5 9 8 6"/><circle cx="11" cy="8" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="g-integral" viewBox="0 0 24 24"><path d="M15 3.5c-2-.5-3.2.5-3.6 3l-1.8 11c-.4 2.5-1.6 3.5-3.6 3"/><path d="M14 13h6M17 10v6" opacity=".7"/></symbol>
+    <symbol id="g-kv" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7.5 3v18M12 3v18M16.5 3v18M3 12h18"/><rect x="7.5" y="3" width="9" height="9" fill="currentColor" fill-opacity=".45" stroke="none"/></symbol>
+    <symbol id="g-gatter" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M2 8h5M2 16h5M17 12h5"/><path d="M10 10.5h4M12 8.5v4" stroke-width="1.6"/></symbol>
+  </svg>
+
+  <div class="sky" aria-hidden="true">
+    <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    <div id="floaters" class="floaters"></div>
+  </div>
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+
+  <!-- ========== MENÜ ========== -->
+  <div id="menu" class="screen menu">
+    <nav class="topbar">
+      <a class="btn ghost small" href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg><span>Spielesammlung</span></a>
+      <div class="settings">
+        <button id="btnSound" class="btn ghost small" type="button" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg><span class="lbl">Ton an</span></button>
+        <button id="btnMotion" class="btn ghost small" type="button" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-motion"/></svg><span class="lbl">Animationen an</span></button>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 200 120">
+          <defs>
+            <linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+            <linearGradient id="lg-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff5e3"/><stop offset="1" stop-color="#14a89a"/></linearGradient>
+            <linearGradient id="lg-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#e0407e"/></linearGradient>
+            <linearGradient id="lg-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9c8ff"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
+          </defs>
+          <path d="M18 104c30-8 50-30 82-30s52 22 82 14" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/>
+          <g class="lt l1"><rect x="14" y="40" width="42" height="42" rx="12" fill="url(#lg-a)"/><rect x="14" y="40" width="42" height="19" rx="12" fill="#fff" opacity=".25"/><path d="M27 72 35 50l8 22M30 65h10" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+          <g class="lt l2"><rect x="62" y="12" width="42" height="42" rx="12" fill="url(#lg-b)"/><rect x="62" y="12" width="42" height="19" rx="12" fill="#fff" opacity=".25"/><path d="M89 19c-3-1-5 0-5.6 4l-3 18c-.6 4-2.6 5-5.4 4.4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g>
+          <g class="lt l3"><rect x="110" y="12" width="42" height="42" rx="12" fill="url(#lg-c)"/><rect x="110" y="12" width="42" height="19" rx="12" fill="#fff" opacity=".25"/><circle cx="126" cy="35" r="8" fill="none" stroke="#fff" stroke-width="4"/><circle cx="137" cy="35" r="8" fill="none" stroke="#fff" stroke-width="4"/></g>
+          <g class="lt l4"><rect x="146" y="44" width="42" height="42" rx="12" fill="url(#lg-d)"/><rect x="146" y="44" width="42" height="19" rx="12" fill="#fff" opacity=".25"/><path d="M158 52h-3v26h3M176 52h3v26h-3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="163" cy="60" r="2.6" fill="#fff"/><circle cx="171" cy="60" r="2.6" fill="#fff"/><circle cx="163" cy="70" r="2.6" fill="#fff"/><circle cx="171" cy="70" r="2.6" fill="#fff"/></g>
+          <g class="lt l5"><circle cx="100" cy="86" r="18" fill="url(#lg-a)"/><circle cx="100" cy="86" r="18" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2"/><path d="m100 75 3.2 6.6 7.2 1-5.2 5 1.3 7.2-6.5-3.4-6.5 3.4 1.3-7.2-5.2-5 7.2-1Z" fill="#fff"/></g>
+        </svg>
+      </div>
+      <h1 class="title">Mathe<span>-Arena</span></h1>
+      <p class="lead">Mathematik 1 spielend lernen: <b id="gameCount">20</b> Minispiele zu allen sechs Kapiteln des ersten Semesters. Jede Aufgabe wird neu erzeugt, Fehler landen mit einem Merksatz in deiner Liste <b>„Zum Wiederholen“</b>.</p>
+      <div class="hero-actions">
+        <button class="btn primary big" type="button" data-mode="mix10"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Semester-Mix starten</span></button>
+        <button class="btn ghost" type="button" data-mode="mix5"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg><span>Schnelltest (5)</span></button>
+        <button class="btn ghost" type="button" data-mode="mixinf"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg><span>Endlos</span></button>
+      </div>
+      <p class="note center"><span id="bestMix"></span></p>
+    </header>
+
+    <main>
+      <div class="sec-head">
+        <h2 class="sec-title">Kapitel</h2>
+        <div class="seg" role="radiogroup" aria-label="Schwierigkeit beim einzelnen Üben">
+          <button type="button" role="radio" aria-checked="true" data-plevel="1">Leicht</button>
+          <button type="button" role="radio" aria-checked="false" data-plevel="2">Mittel</button>
+          <button type="button" role="radio" aria-checked="false" data-plevel="3">Schwer</button>
+        </div>
+      </div>
+      <p class="note">Kapitel spielen = 5 Aufgaben, die schwerer werden. Ein Minispiel antippen = einzeln üben auf der gewählten Schwierigkeit.</p>
+      <div id="chapters" class="chapters"></div>
+    </main>
+
+    <footer class="foot">
+      <p>Inhalte: Vorlesung Mathematik 1 (DHBW, 2026). Rechnen mit Taschenrechner ist erlaubt, Brüche gibst du als <b>3/4</b> ein.</p>
+      <a href="https://bzjrdt2rzb-maker.github.io/Nr5-spielesammlung/">Zurück zur Spielesammlung</a>
+    </footer>
+  </div>
+
+  <!-- ========== SPIEL ========== -->
+  <div id="play" class="screen play" hidden>
+    <header class="hud">
+      <button id="btnHome" class="hbtn" type="button" aria-label="Zum Menü" title="Zum Menü"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></button>
+      <div class="hud-round">
+        <span class="hud-k">Aufgabe</span>
+        <strong id="roundNo" class="num">1 / 10</strong>
+      </div>
+      <div id="progress" class="progress" aria-hidden="true"></div>
+      <div class="hud-right">
+        <div class="chip-stat" title="Punkte"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg><span id="score" class="num">0</span><span class="sr">Punkte</span></div>
+        <div class="chip-stat" title="Zeit für diese Aufgabe"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span id="tRound" class="num">00:00</span></div>
+        <button id="hudSound" class="hbtn" type="button" aria-label="Ton an oder aus" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-sound"/></svg></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="gcard" aria-labelledby="gName">
+        <div class="ghead">
+          <span id="gIcon"></span>
+          <div class="gtitle">
+            <span id="gChap" class="gchap"></span>
+            <h2 id="gName">Minispiel</h2>
+            <p id="gHow" class="ghow"></p>
+          </div>
+          <span id="gLevel" class="lvl" data-l="1">Leicht</span>
+        </div>
+        <div id="board" class="board"></div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="actionbar">
+      <button id="btnTip" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-bulb"/></svg><span>Merkzettel</span></button>
+      <button id="btnReroll" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg><span>Neue Aufgabe</span></button>
+      <button id="btnSkip" class="btn ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-skip"/></svg><span>Überspringen</span></button>
+    </footer>
+  </div>
+
+  <div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Mathe-Arena">
+    <div id="ovBox" class="ov-box"></div>
+  </div>
+
+  <script src="app.js" defer></script>
+  <script src="games/logik.js" defer></script>
+  <script src="games/mengen.js" defer></script>
+  <script src="games/algebra.js" defer></script>
+  <script src="games/lina.js" defer></script>
+  <script src="games/analysis.js" defer></script>
+  <script src="games/bool.js" defer></script>
+  <script src="start.js" defer></script>
+</body>
+</html>
