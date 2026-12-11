@@ -220,7 +220,7 @@
   }
   MA.register({
     id: 'krypto', ch: 'algebra', name: 'Krypto-Funk', short: 'Diffie-Hellman und RSA', par: 100,
-    how: function (l) { return l === 3 ? 'Erzeuge ein RSA-Schlüsselpaar. Taschenrechner ist erlaubt.' : 'Alice und Bob vereinbaren einen geheimen Schlüssel mit Diffie-Hellman. Taschenrechner ist erlaubt.'; },
+    how: function (l) { return l === 3 ? 'Erzeuge ein RSA-Schlüsselpaar, ganz ohne Taschenrechner: Euklid von Hand.' : 'Alice und Bob vereinbaren einen geheimen Schlüssel mit Diffie-Hellman. Tipp: quadrieren und multiplizieren, nach jedem Schritt mod p rechnen.'; },
     tip: '<b>Diffie-Hellman in ℤ<sub>p</sub> mit Basis α:</b><br>Alice schickt A = α<sup>a</sup> mod p, Bob schickt B = α<sup>b</sup> mod p.<br>Schlüssel K = B<sup>a</sup> = A<sup>b</sup> = α<sup>ab</sup> mod p.<br><b>RSA:</b> n = p·q, φ(n) = (p−1)(q−1), e mit ggT(e, φ(n)) = 1, d = e<sup>−1</sup> mod φ(n).<br>Öffentlich: (e, n), geheim: (d, n). Verschlüsseln c = m<sup>e</sup> mod n.',
     make: function (board, level, x) {
       if (level < 3) {

@@ -274,12 +274,17 @@
         var T = U.pick([
           { q: '∫<sub>1</sub><sup>e</sup> ' + M.frac('ln x', 'x') + ' dx', v: 0.5, note: 'Substitution u = ln x: ∫ ln x / x dx = ½ (ln x)², von 1 bis e ergibt ½.' },
           { q: '∫<sub>0</sub><sup>π/2</sup> cos x dx', v: 1, note: '[sin x] von 0 bis π/2 = 1 − 0 = 1.' },
-          { q: '∫<sub>0</sub><sup>1</sup> 2x e<sup>x<sup>2</sup></sup> dx', v: Math.E - 1, note: '[e^(x²)] von 0 bis 1 = e − 1 ≈ 1,718.', dec: true },
+          { q: '∫<sub>0</sub><sup>ln 2</sup> e<sup>x</sup> dx', v: 1, note: '[eˣ] von 0 bis ln 2 = 2 − 1 = 1.' },
+          { q: '∫<sub>0</sub><sup>1</sup> 2x e<sup>x<sup>2</sup></sup> dx', v: null, html: 'e − 1', note: '[e^(x²)] von 0 bis 1 = e − 1.' },
           { q: '∫<sub>0</sub><sup>√π</sup> x sin(x<sup>2</sup>) dx', v: 1, note: '[−½ cos(x²)] von 0 bis √π = −½(−1) + ½ = 1.' },
           { q: '∫<sub>1</sub><sup>4</sup> ' + M.frac('1', '√x') + ' dx', v: 2, note: '∫ x^(−1/2) dx = 2√x, von 1 bis 4: 4 − 2 = 2.' }
         ]);
-        W.q(host, 'Berechne:<br><b class="expr big">' + T.q + '</b>' + (T.dec ? '<br><small>auf zwei Nachkommastellen</small>' : ''));
-        W.num(host, x, 'Wert =', T.dec ? function (v) { return Math.abs(v - T.v) < 0.006; } : T.v, { note: T.note, onOk: next });
+        W.q(host, 'Berechne:<br><b class="expr big">' + T.q + '</b>');
+        if (T.html) { /* exakter Wert mit e: als Auswahl, ohne Taschenrechner */
+          W.choice(host, x, U.shuffle([{ html: '<span class="expr">' + T.html + '</span>', ok: true }, { html: '<span class="expr">e</span>' }, { html: '<span class="expr">2e − 2</span>' }, { html: '<span class="expr">e + 1</span>' }]), { note: T.note, cols: 2, onOk: next });
+          return;
+        }
+        W.num(host, x, 'Wert =', T.v, { note: T.note, onOk: next });
       }
       var steps = level === 1 ? [anti('poly'), anti('basic'), anti('poly')] : level === 2 ? [anti('basic'), definite, anti('subst')] : [anti('subst'), anti('subst'), defSpecial];
       W.steps(board, x, steps);

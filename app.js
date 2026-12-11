@@ -123,8 +123,10 @@
     { id: 'bool', no: 6, name: 'Boolesche Algebra & Schaltungen', short: 'Boolesche Algebra', c1: '#86efac', c2: '#16a34a' }
   ];
   var GAMES = [];
+  var TASKS = []; /* Original-Aufgaben aus Kapitel 7 des Skripts */
   function chap(id) { for (var i = 0; i < CHAPTERS.length; i++) if (CHAPTERS[i].id === id) return CHAPTERS[i]; return CHAPTERS[0]; }
-  function gameById(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
+  function gameById(id) { var all = GAMES.concat(TASKS); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
+  function gIcon(g) { return U.icon(g.icon || 'g-' + g.id); }
 
   /* ================= Bausteine (Widgets) ================= */
   var W = {};
@@ -328,17 +330,22 @@
     mix10: { n: 10, label: 'Semester-Mix' },
     mixinf: { n: Infinity, label: 'Endlos' }
   };
-  CHAPTERS.forEach(function (c) { MODES['ch-' + c.id] = { n: 5, ch: c.id, label: 'Kapitel ' + c.no }; });
+  CHAPTERS.forEach(function (c) {
+    MODES['ch-' + c.id] = { n: 5, ch: c.id, label: 'Kapitel ' + c.no };
+    MODES['sk-' + c.id] = { sk: c.id, label: 'Skript-Aufgaben Kapitel ' + c.no };
+  });
 
   var run = null, ctx = null, tick = null;
 
   function levelFor(i, n) {
     if (run.practice) return run.level;
+    if (run.queue) return 2;
     if (n === Infinity) return i < 3 ? 1 : i < 8 ? 2 : 3;
     var k = i / Math.max(1, n - 1);
     return k < 0.34 ? 1 : k < 0.7 ? 2 : 3;
   }
   function nextGame() {
+    if (run.queue) return run.queue[run.log.length];
     var pool = GAMES.filter(function (g) { return !run.ch || g.ch === run.ch; });
     if (run.practice) return run.practice;
     var recent = run.log.slice(-Math.min(pool.length - 1, 4)).map(function (l) { return l.id; });
@@ -403,12 +410,13 @@
     if (ctx) ctx.destroy();
     var ch = chap(g.ch);
     ctx = makeCtx(level, g);
-    $('#gIcon').innerHTML = '<span class="gico" style="--c1:' + ch.c1 + ';--c2:' + ch.c2 + '">' + U.icon('g-' + g.id) + '</span>';
+    $('#gIcon').innerHTML = '<span class="gico" style="--c1:' + ch.c1 + ';--c2:' + ch.c2 + '">' + gIcon(g) + '</span>';
     $('#gChap').textContent = 'Kapitel ' + ch.no + ' · ' + ch.short;
     $('#gName').textContent = g.name;
     $('#gHow').textContent = typeof g.how === 'function' ? g.how(level) : g.how;
-    var lv = $('#gLevel'); lv.dataset.l = level; lv.textContent = ['', 'Leicht', 'Mittel', 'Schwer'][level];
-    var board = $('#board'); board.innerHTML = ''; board.className = 'board b-' + g.id;
+    var lv = $('#gLevel'); lv.dataset.l = g.skript ? 'sk' : level; lv.textContent = g.skript ? 'Skript' : ['', 'Leicht', 'Mittel', 'Schwer'][level];
+    $('#btnReroll').hidden = !!g.skript;
+    var board = $('#board'); board.innerHTML = ''; board.className = 'board b-' + (g.skript ? 'skript' : g.id);
     ctx.status('');
     run.t0 = Date.now();
     startTick();
@@ -420,7 +428,7 @@
     var i = run.log.length;
     var g = nextGame(), level = levelFor(i, run.n);
     run.cur = { g: g, level: level };
-    $('#roundNo').textContent = run.practice ? 'Üben' : (i + 1) + (run.n === Infinity ? '' : ' / ' + run.n);
+    $('#roundNo').textContent = run.practice ? 'Üben' : run.queue ? g.nr : (i + 1) + (run.n === Infinity ? '' : ' / ' + run.n);
     renderProgress();
     show('play');
     mount(g, level);
@@ -428,7 +436,7 @@
 
   function renderProgress() {
     var p = $('#progress'); p.innerHTML = '';
-    if (run.practice || run.n === Infinity) { p.hidden = true; return; }
+    if (run.practice || run.n === Infinity || run.n > 24) { p.hidden = true; return; }
     p.hidden = false;
     for (var i = 0; i < run.n; i++) {
       var d = U.el('i'), l = run.log[i];
@@ -501,10 +509,11 @@
       (skipped ? '' : starsSvg(sc.stars)) +
       '<p class="ov-sub">' + U.esc(g.name) + ' · ' + fmt(sec) + (skipped ? '' : ' · ' + (misses.length ? misses.length + (misses.length === 1 ? ' Fehler' : ' Fehler') : 'fehlerfrei')) + '</p>' +
       '<p class="ov-pts"><b class="num">+' + sc.pts + '</b> Punkte</p>' +
-      notesHtml(notesOf(skipped ? [g.tip] : misses), 3) +
+      (g.skript ? '<div class="notes sol"><h3>' + U.icon('i-book') + 'Lösungsweg ' + g.nr + '</h3><div>' + g.tip + '</div></div>' : notesHtml(notesOf(skipped ? [g.tip] : misses), 3)) +
       '<div class="ov-actions">' +
       (run.n === Infinity ? '<button class="btn ghost" type="button" data-end>' + U.icon('i-flag') + '<span>Beenden</span></button>' : '') +
-      '<button class="btn primary" type="button" data-focus data-next>' + U.icon(last ? 'i-flag' : 'i-next') + '<span>' + (last ? 'Zur Auswertung' : 'Nächste Aufgabe') + '</span></button></div>',
+      (run.queue && !last ? '<button class="btn ghost" type="button" data-end>' + U.icon('i-flag') + '<span>Beenden</span></button>' : '') +
+      '<button class="btn primary" type="button" data-focus data-next>' + U.icon(last ? 'i-flag' : 'i-next') + '<span>' + (last ? 'Zur Auswertung' : run.queue ? 'Weiter mit ' + run.queue[run.log.length].nr : 'Nächste Aufgabe') + '</span></button></div>',
       { cls: 'pop', onEsc: function () { next(); } });
     function next() { closeOverlay(); if (last) endRun(); else startRound(); }
     $('[data-next]', box).addEventListener('click', next);
@@ -534,7 +543,7 @@
     if (rec) { store.d.best[r.mode] = r.score; store.save(); }
     var rows = r.log.map(function (l, i) {
       var g = gameById(l.id), ch = chap(g.ch);
-      return '<li><span class="gico sm" style="--c1:' + ch.c1 + ';--c2:' + ch.c2 + '">' + U.icon('g-' + g.id) + '</span><span class="r-name">' + (i + 1) + '. ' + U.esc(g.name) + '</span>' +
+      return '<li><span class="gico sm" style="--c1:' + ch.c1 + ';--c2:' + ch.c2 + '">' + gIcon(g) + '</span><span class="r-name">' + (g.skript ? '' : (i + 1) + '. ') + U.esc(g.name) + '</span>' +
         '<span class="r-st">' + (l.skipped ? '–' : '<span class="mini-stars">' + '★★★'.slice(0, l.stars).replace(/★/g, U.icon('i-star')) + '</span>') + '</span><b class="num">' + l.pts + '</b></li>';
     }).join('');
     var notes = notesOf([].concat.apply([], r.log.map(function (l) { return l.misses || []; })));
@@ -561,8 +570,18 @@
     (function f(t) { var k = Math.min(1, (t - t0) / 800); node.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
   }
 
+  function startTasks(ch, nr) {
+    var list = TASKS.filter(function (t) { return t.ch === ch; }), from = 0;
+    list.forEach(function (t, i) { if (t.nr === nr) from = i; });
+    var q = list.slice(from);
+    run = { mode: 'sk-' + ch, n: q.length, queue: q, ch: ch, log: [], score: 0 };
+    $('#score').textContent = '0';
+    $('#btnSkip').hidden = false;
+    startRound();
+  }
   function startMode(mode) {
     var m = MODES[mode];
+    if (m.sk) return startTasks(m.sk, null);
     run = { mode: mode, n: m.n, ch: m.ch || null, log: [], score: 0 };
     $('#score').textContent = '0';
     $('#btnSkip').hidden = false;
@@ -607,6 +626,36 @@
         '<button class="btn primary ch-play" type="button" data-mode="ch-' + c.id + '">' + U.icon('i-play') + '<span>Kapitel ' + c.no + ' spielen</span></button>';
       host.appendChild(card);
     });
+    renderTasks();
+  }
+
+  /* ---------- Skript-Aufgaben ---------- */
+  function taskStars(t) { var r = store.d.g[t.id]; return r ? Math.max(r.best[1] || 0, r.best[2] || 0, r.best[3] || 0) : 0; }
+  function renderTasks() {
+    var host = $('#skript'); if (!host) return;
+    host.innerHTML = '';
+    var total = 0, done = 0;
+    CHAPTERS.forEach(function (c) {
+      var ts = TASKS.filter(function (t) { return t.ch === c.id; });
+      if (!ts.length) return;
+      var d = ts.filter(function (t) { return taskStars(t) > 0; }).length;
+      total += ts.length; done += d;
+      var card = U.el('section', 'chapter skcard');
+      card.style.setProperty('--c1', c.c1); card.style.setProperty('--c2', c.c2);
+      card.innerHTML =
+        '<div class="ch-head"><span class="ch-ico">' + U.icon('c-' + c.id) + '</span>' +
+        '<div class="ch-t"><span class="ch-no">Skript 7.' + c.no + ' · Kapitel ' + c.no + '</span><h3>' + U.esc(c.name) + '</h3>' +
+        '<div class="ch-bar" role="progressbar" aria-label="Gelöste Skript-Aufgaben Kapitel ' + c.no + '" aria-valuemin="0" aria-valuemax="' + ts.length + '" aria-valuenow="' + d + '"><i style="width:' + Math.round(100 * d / ts.length) + '%"></i></div>' +
+        '<span class="ch-stars">' + U.icon('i-check') + d + ' / ' + ts.length + ' gelöst</span></div></div>' +
+        '<ul class="sk-list">' + ts.map(function (t) {
+          var s = taskStars(t);
+          return '<li><button type="button" class="sk-chip' + (s ? ' done s' + s : '') + '" data-task="' + t.nr + '" data-ch="' + c.id + '" title="' + U.esc(t.short) + '">' +
+            '<b>' + t.nr + '</b><small>' + U.esc(t.short) + '</small>' + (s ? U.icon('i-check', 'sk-ok') : '') + '</button></li>';
+        }).join('') + '</ul>' +
+        '<button class="btn primary ch-play" type="button" data-mode="sk-' + c.id + '">' + U.icon('i-play') + '<span>Alle der Reihe nach</span></button>';
+      host.appendChild(card);
+    });
+    var cnt = $('#skCount'); if (cnt) cnt.textContent = done + ' von ' + total + ' gelöst';
   }
 
   function confetti(n) {
@@ -652,7 +701,7 @@
   function showTip() {
     if (!run || !run.cur) return;
     var g = run.cur.g;
-    var box = overlay('<div class="ov-ico tip">' + U.icon('i-bulb') + '</div><h2>Merkzettel</h2><div class="tipbody">' + (g.tip || '') + '</div>' +
+    var box = overlay('<div class="ov-ico tip">' + U.icon('i-bulb') + '</div><h2>' + (g.skript ? 'Lösungsweg ' + g.nr : 'Merkzettel') + '</h2><div class="tipbody">' + (g.tip || '') + '</div>' +
       '<div class="ov-actions"><button class="btn primary" type="button" data-focus data-close>' + U.icon('i-check') + '<span>Weiter</span></button></div>', { cls: 'pop', onEsc: closeOverlay });
     $('[data-close]', box).addEventListener('click', closeOverlay);
   }
@@ -664,6 +713,7 @@
     document.addEventListener('click', function (e) {
       var m = e.target.closest('[data-mode]'); if (m) { sfx.tap(); startMode(m.dataset.mode); return; }
       var t = e.target.closest('[data-game]'); if (t) { sfx.tap(); practice(t.dataset.game, store.d.plevel); return; }
+      var tk = e.target.closest('[data-task]'); if (tk) { sfx.tap(); startTasks(tk.dataset.ch, tk.dataset.task); return; }
       var pl = e.target.closest('[data-plevel]'); if (pl) { store.d.plevel = Number(pl.dataset.plevel); store.save(); syncSettings(); }
     });
     $('#btnSound').addEventListener('click', function () { store.d.sound = !store.d.sound; store.save(); syncSettings(); sfx.tap(); });
@@ -681,5 +731,6 @@
     $('#btnTip').addEventListener('click', showTip);
   }
 
-  window.MA = { U: U, M: M, W: W, chapters: CHAPTERS, games: GAMES, register: function (g) { GAMES.push(g); }, start: start, store: store };
+  window.MA = { U: U, M: M, W: W, chapters: CHAPTERS, games: GAMES, register: function (g) { GAMES.push(g); },
+    task: function (t) { TASKS.push(t); }, start: start, store: store };
 })();
