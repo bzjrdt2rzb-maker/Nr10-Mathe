@@ -81,6 +81,11 @@
       svg.innerHTML = defs + '<rect class="vuni" x="6" y="6" width="348" height="' + (names.length === 2 ? 238 : 248) + '" rx="18"/>' + regs + rims;
       var wrap = U.el('div', 'vennwrap'); wrap.appendChild(svg); board.appendChild(wrap);
       var on = {};
+      x.budget(2);
+      x.onReveal(function () {
+        $$('.vreg', svg).forEach(function (r) { var mm = Number(r.dataset.m), want = target.indexOf(mm) >= 0; on[mm] = want; r.classList.toggle('on', want); });
+        svg.classList.add('reveal');
+      });
       svg.addEventListener('click', function (ev) {
         if (x.isDone()) return;
         var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -98,12 +103,13 @@
         var wrong = 0;
         $$('.vreg', svg).forEach(function (r) {
           var mm = Number(r.dataset.m), want = target.indexOf(mm) >= 0;
-          if (!!on[mm] !== want) { wrong++; r.classList.add(want ? 'miss' : 'bad'); }
+          if (!!on[mm] !== want) wrong++;
         });
         if (!wrong) { x.sfx.ok(); x.win(); return; }
         var ops = vops(e);
-        x.miss(VNOTE[ops[ops.length - 1]]); x.shake(wrap);
-        x.status(wrong === 1 ? 'Eine Fläche stimmt nicht (rot = zu viel, gestrichelt = fehlt).' : wrong + ' Flächen stimmen nicht (rot = zu viel, gestrichelt = fehlt).', 'bad');
+        x.shake(wrap);
+        x.status(wrong === 1 ? 'Eine Fläche stimmt noch nicht.' : wrong + ' Flächen stimmen noch nicht.', 'bad');
+        x.miss(VNOTE[ops[ops.length - 1]]);
       });
     }
   });
@@ -159,12 +165,15 @@
             b._v = v; chips.appendChild(b);
           })(v);
           host.appendChild(chips);
+          x.budget(2);
+          x.onReveal(function () { $$('.nchip', chips).forEach(function (b) { var want = t.r.indexOf(b._v) >= 0; if (!!sel[b._v] !== want) b.classList.add('reveal'); sel[b._v] = want; b.classList.toggle('on', want); }); });
           var out = U.el('p', 'setout'); host.appendChild(out);
           W.checkBtn(host, 'Prüfen', function () {
             var pick = Object.keys(sel).filter(function (k) { return sel[k]; }).map(Number);
+            if (x.isDone()) return;
             var bad = 0;
-            $$('.nchip', chips).forEach(function (b) { var want = t.r.indexOf(b._v) >= 0; if (!!sel[b._v] !== want) { bad++; b.classList.add(want ? 'miss' : 'bad'); } });
-            if (bad) { x.miss(t.note); x.shake(chips); x.status('Noch nicht ganz: rot = gehört nicht hinein, gestrichelt = fehlt.', 'bad'); return; }
+            $$('.nchip', chips).forEach(function (b) { var want = t.r.indexOf(b._v) >= 0; if (!!sel[b._v] !== want) bad++; });
+            if (bad) { x.shake(chips); x.status(bad === 1 ? 'Eine Zahl ist falsch gewählt oder fehlt.' : bad + ' Zahlen sind falsch gewählt oder fehlen.', 'bad'); x.miss(t.note); return; }
             x.sfx.ok(); out.textContent = t.t + ' = ' + setStr(pick);
             x.timeout(next, x.reduce() ? 200 : 700);
           });
@@ -254,10 +263,13 @@
           b._k = pp[0]; box.appendChild(b);
         });
         host.appendChild(box);
+        x.budget(2);
+        x.onReveal(function () { $$('.tog', box).forEach(function (b) { if (!!sel[b._k] !== p[b._k]) b.classList.add('reveal'); sel[b._k] = p[b._k]; b.setAttribute('aria-pressed', String(!!p[b._k])); }); });
         W.checkBtn(host, 'Prüfen', function () {
+          if (x.isDone()) return;
           var wrong = [];
-          $$('.tog', box).forEach(function (b) { if (!!sel[b._k] !== p[b._k]) { wrong.push(b._k); b.classList.add('bad'); } });
-          if (wrong.length) { x.miss(PNOTE[wrong[0]]); x.shake(box); x.status('Noch nicht richtig: ' + PNOTE[wrong[0]], 'bad'); return; }
+          $$('.tog', box).forEach(function (b) { if (!!sel[b._k] !== p[b._k]) wrong.push(b._k); });
+          if (wrong.length) { x.shake(box); x.status(wrong.length === 1 ? 'Eine Eigenschaft ist falsch eingeschätzt.' : wrong.length + ' Eigenschaften sind falsch eingeschätzt.', 'bad'); x.miss(PNOTE[wrong[0]]); return; }
           x.sfx.ok(); x.timeout(next, 300);
         });
       }];
@@ -292,10 +304,13 @@
       chips.appendChild(b);
     });
     host.appendChild(chips);
+    x.budget(2);
+    x.onReveal(function () { $$('.nchip', chips).forEach(function (b) { var w = want.indexOf(b._v) >= 0; if (!!sel[b._v] !== w) b.classList.add('reveal'); sel[b._v] = w; b.classList.toggle('on', w); }); });
     W.checkBtn(host, 'Prüfen', function () {
+      if (x.isDone()) return;
       var bad = 0;
-      $$('.nchip', chips).forEach(function (b) { var w = want.indexOf(b._v) >= 0; if (!!sel[b._v] !== w) { bad++; b.classList.add(w ? 'miss' : 'bad'); } });
-      if (bad) { x.miss(note); x.shake(chips); x.status('Noch nicht richtig.', 'bad'); return; }
+      $$('.nchip', chips).forEach(function (b) { var w = want.indexOf(b._v) >= 0; if (!!sel[b._v] !== w) bad++; });
+      if (bad) { x.shake(chips); x.status(bad === 1 ? 'Ein Element ist falsch gewählt oder fehlt.' : bad + ' Elemente sind falsch gewählt oder fehlen.', 'bad'); x.miss(note); return; }
       x.sfx.ok(); x.timeout(next, 300);
     });
   }

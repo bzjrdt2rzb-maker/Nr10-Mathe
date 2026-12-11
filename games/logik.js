@@ -118,6 +118,14 @@
       t.innerHTML = '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
       wrap.appendChild(t); board.appendChild(wrap);
       var cells = $$('.tcell', t);
+      x.budget(2);
+      x.onReveal(function () {
+        cells.forEach(function (b) {
+          var want = L.ev(cols[Number(b.dataset.c)], rows[Number(b.dataset.r)]) ? 'w' : 'f';
+          if (b.dataset.v !== want) b.classList.add('reveal');
+          b.dataset.v = want; b.textContent = want; b.classList.toggle('w', want === 'w'); b.classList.toggle('f', want === 'f');
+        });
+      });
       cells.forEach(function (b) {
         b.addEventListener('click', function () {
           if (x.isDone() || b.classList.contains('good')) return;
@@ -131,18 +139,17 @@
         if (x.isDone()) return;
         var empty = cells.filter(function (b) { return !b.dataset.v; });
         if (empty.length) { x.status('Es sind noch ' + empty.length + ' Felder leer.', 'warn'); empty[0].focus(); return; }
-        var wrongOps = [];
+        /* Nur die Anzahl der falschen Felder verraten, nicht welche: sonst ließe sich w/f einfach durchprobieren */
+        var wrongOps = [], nBad = 0;
         cells.forEach(function (b) {
-          if (b.classList.contains('good')) return;
           var c = cols[Number(b.dataset.c)], env = rows[Number(b.dataset.r)];
           var want = L.ev(c, env) ? 'w' : 'f';
-          if (b.dataset.v === want) b.classList.add('good');
-          else { b.classList.add('bad'); var op = c.op; if (wrongOps.indexOf(op) < 0) wrongOps.push(op); }
+          if (b.dataset.v !== want) { nBad++; var op = c.op; if (wrongOps.indexOf(op) < 0) wrongOps.push(op); }
         });
-        if (wrongOps.length) {
-          x.miss(OPNOTE[wrongOps[0]]); x.shake(wrap);
-          x.status('Rot markierte Felder stimmen nicht. ' + OPNOTE[wrongOps[0]], 'bad');
-        } else x.win();
+        if (nBad) {
+          x.status((nBad === 1 ? 'Ein Feld stimmt' : nBad + ' Felder stimmen') + ' noch nicht. ' + OPNOTE[wrongOps[0]], 'bad');
+          x.shake(wrap); x.miss(OPNOTE[wrongOps[0]]);
+        } else { cells.forEach(function (b) { b.classList.add('good'); }); x.win(); }
       });
     }
   });

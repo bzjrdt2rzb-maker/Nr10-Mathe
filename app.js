@@ -135,9 +135,13 @@
   W.choice = function (host, x, opts, cfg) {
     cfg = cfg || {};
     var wrap = U.el('div', 'choices' + (cfg.cols ? ' cols-' + cfg.cols : '') + (cfg.cls ? ' ' + cfg.cls : ''));
+    /* nur ein Versuch: falsche Wahl deckt die Lösung auf (kein Durchprobieren) */
+    x.budget(cfg.tries || 1);
+    x.onReveal(function () { wrap.dataset.done = '1'; $$('.opt', wrap).forEach(function (n) { n.disabled = true; if (n._isOk) n.classList.add('reveal'); }); });
     opts.forEach(function (o, i) {
       var b = U.el('button', 'opt', '<span class="opt-k">' + 'ABCDEFGH'[i] + '</span><span class="opt-v">' + o.html + '</span>');
       b.type = 'button';
+      b._isOk = !!o.ok;
       if (window.MA_TEST) b._ok = !!o.ok;
       b.addEventListener('click', function () {
         if (x.isDone() || b.disabled || wrap.dataset.done) return;
@@ -161,6 +165,19 @@
   W.pad = function (host, x, fields, cfg) {
     cfg = cfg || {};
     var cur = 0, locked = false;
+    x.budget(cfg.tries || 3);
+    x.onReveal(function () {
+      locked = true; kp.classList.add('done');
+      var vals = [];
+      fields.forEach(function (f) {
+        var v = f.ok ? parseNum(f.val) : f.ans;
+        if (v == null && f.check) { for (var t = -1000; t <= 10000; t++) { if (f.check(t, vals)) { v = t; break; } } }
+        vals.push(v);
+        if (f.ok) return;
+        if (v != null) { f.val = fmtAns(v); render(f); }
+        f.el.classList.remove('bad', 'cur'); f.el.classList.add('reveal');
+      });
+    });
     fields.forEach(function (f, i) {
       f.el.classList.add('nf'); f.el.tabIndex = 0; f.el.setAttribute('role', 'textbox');
       f.el.setAttribute('aria-label', f.label || ('Feld ' + (i + 1)));
@@ -246,6 +263,14 @@
     return { check: check, focus: focus };
   };
 
+  /* Zahl als Eingabetext (Bruch, wenn nötig) */
+  function fmtAns(v) {
+    if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+    for (var d = 2; d < 400; d++) if (Math.abs(v * d - Math.round(v * d)) < 1e-9) return Math.round(v * d) + '/' + d;
+    return String(v);
+  }
+  U.fmtAns = fmtAns;
+
   /* Ein einzelnes Zahlenfeld mit Beschriftung */
   W.num = function (host, x, label, ans, cfg) {
     var row = U.el('div', 'numrow', '<span class="numlab">' + label + '</span><span class="nfwrap"></span>');
@@ -265,7 +290,7 @@
       i++;
       $$('i', dots).forEach(function (d, j) { d.className = j < i ? 'done' : j === i ? 'cur' : ''; });
       if (i >= steps.length) { x.win(); return; }
-      host.innerHTML = ''; x.status('');
+      host.innerHTML = ''; x.status(''); x.newStep(next);
       host.classList.remove('enter'); void host.offsetWidth; host.classList.add('enter');
       steps[i](host, next);
     }
@@ -382,18 +407,26 @@
     var timers = [], listeners = [], won = false, dead = false;
     var c = {
       level: level, sfx: sfx, U: U, M: M, W: W,
-      misses: [],
+      misses: [], fails: 0, locked: false,
       reduce: function () { return store.d.reduce; },
-      isDone: function () { return won || dead; },
-      miss: function (note) { c.misses.push(note || g.tip || ''); sfx.err(); updateMissBadge(); },
+      isDone: function () { return won || dead || c.locked; },
+      miss: function (note) {
+        c.misses.push(note || g.tip || ''); sfx.err(); updateMissBadge();
+        step.miss++; step.note = note || g.tip || '';
+        if (!c.locked && step.miss >= (step.budget || 2)) { c.locked = true; c.timeout(failStep, 40); }
+      },
+      /* Versuche pro Schritt: Auswahl 1, Tafeln 2, Zahlenfelder 3. Danach wird die Lösung aufgedeckt. */
+      budget: function (n) { step.budget = step.budget ? Math.min(step.budget, n) : n; },
+      onReveal: function (fn) { step.reveal.push(fn); },
+      newStep: function (cont) { step = { miss: 0, budget: 0, reveal: [], cont: cont, note: '' }; },
       status: function (t, kind) { var s = $('#status'); s.innerHTML = t || ''; s.className = 'status' + (kind ? ' ' + kind : ''); },
       timeout: function (fn, ms) { var id = setTimeout(function () { if (!dead) fn(); }, ms); timers.push(id); return id; },
       on: function (t, ev, fn, o) { t.addEventListener(ev, fn, o); listeners.push([t, ev, fn, o]); },
       shake: function (node) { if (store.d.reduce) return; node = node || $('#board'); node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); },
       win: function () {
         if (won || dead) return;
-        won = true; sfx.win(); stopTick();
-        if (!store.d.reduce) confetti(40);
+        won = true; stopTick();
+        if (c.fails) sfx.tap(); else { sfx.win(); if (!store.d.reduce) confetti(40); }
         setTimeout(function () { if (!dead) finishRound(false); }, store.d.reduce ? 300 : 700);
       },
       destroy: function () {
@@ -402,6 +435,29 @@
         listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
       }
     };
+    var step = { miss: 0, budget: 0, reveal: [], cont: null, note: '' };
+    function failStep() {
+      if (dead || won) return;
+      c.fails++;
+      step.reveal.forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+      var board = $('#board'), host = $('.stephost', board) || board;
+      host.classList.add('revealed');
+      var box = U.el('div', 'revealbox',
+        '<p class="rv-h">' + U.icon('i-bulb') + '<b>' + (step.budget === 1 ? 'Leider falsch: nur ein Versuch' : 'Versuche aufgebraucht') + '</b></p>' +
+        '<p>Die richtige Lösung ist jetzt markiert. Dieser Schritt zählt nicht als gelöst, Raten lohnt sich also nicht.</p>' +
+        (step.note ? '<p class="rv-note">' + step.note + '</p>' : ''));
+      var b = U.el('button', 'btn primary', U.icon('i-next') + '<span>Weiter</span>'); b.type = 'button';
+      box.appendChild(b);
+      if (host === board) board.appendChild(box); else host.parentNode.insertBefore(box, host.nextSibling);
+      x0status('Lösung aufgedeckt.', 'warn');
+      b.focus();
+      b.addEventListener('click', function () {
+        box.remove(); host.classList.remove('revealed'); c.locked = false;
+        var cont = step.cont; c.newStep(cont);
+        if (cont) cont(); else c.win();
+      });
+    }
+    function x0status(t, k) { c.status(t, k); }
     return c;
   }
   function updateMissBadge() { /* Fehleranzeige im Status reicht */ }
@@ -455,8 +511,9 @@
   function stopTick() { if (tick) clearInterval(tick); tick = null; }
   function fmt(sec) { sec = Math.max(0, Math.floor(sec)); var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
 
-  function scoreFor(g, level, sec, misses) {
+  function scoreFor(g, level, sec, misses, fails) {
     if (misses < 0) return { pts: 0, stars: 0 };
+    if (fails) return { pts: 10, stars: 0 };
     var par = (g.par || 50) * (0.8 + 0.3 * level);
     var base = 60 + 40 * level;
     var speed = Math.max(0, Math.round(50 * (1 - sec / (par * 2))));
@@ -494,20 +551,21 @@
     stopTick();
     var g = run.cur.g, level = run.cur.level, sec = (Date.now() - run.t0) / 1000;
     var misses = ctx ? ctx.misses.slice() : [];
+    var fails = ctx ? ctx.fails : 0;
     if (ctx) ctx.destroy(); ctx = null;
-    var sc = scoreFor(g, level, sec, skipped ? -1 : misses.length);
+    var sc = scoreFor(g, level, sec, skipped ? -1 : misses.length, fails);
     if (!skipped) remember(g, level, sc.stars);
     run.score += sc.pts;
-    run.log.push({ id: g.id, level: level, pts: sc.pts, stars: sc.stars, skipped: skipped, sec: sec, misses: skipped ? [g.tip] : misses });
+    run.log.push({ id: g.id, level: level, pts: sc.pts, stars: sc.stars, skipped: skipped, fails: fails, sec: sec, misses: skipped ? [g.tip] : misses });
     $('#score').textContent = run.score;
     renderProgress();
-    if (run.practice) return practiceDone(g, level, sec, sc, skipped, misses);
+    if (run.practice) return practiceDone(g, level, sec, sc, skipped, misses, fails);
     var last = run.log.length >= run.n;
     var box = overlay(
-      '<div class="ov-ico ' + (skipped ? 'skip' : 'win') + '">' + U.icon(skipped ? 'i-skip' : 'i-check') + '</div>' +
-      '<h2>' + (skipped ? 'Übersprungen' : U.pick(['Gelöst!', 'Stark!', 'Richtig!', 'Sauber gerechnet!'])) + '</h2>' +
+      '<div class="ov-ico ' + (skipped || fails ? 'skip' : 'win') + '">' + U.icon(skipped || fails ? 'i-skip' : 'i-check') + '</div>' +
+      '<h2>' + (skipped ? 'Übersprungen' : fails ? 'Teilweise aufgedeckt' : U.pick(['Gelöst!', 'Stark!', 'Richtig!', 'Sauber gerechnet!'])) + '</h2>' +
       (skipped ? '' : starsSvg(sc.stars)) +
-      '<p class="ov-sub">' + U.esc(g.name) + ' · ' + fmt(sec) + (skipped ? '' : ' · ' + (misses.length ? misses.length + (misses.length === 1 ? ' Fehler' : ' Fehler') : 'fehlerfrei')) + '</p>' +
+      '<p class="ov-sub">' + U.esc(g.name) + ' · ' + fmt(sec) + (skipped ? '' : ' · ' + (fails ? fails + (fails === 1 ? ' Schritt aufgedeckt' : ' Schritte aufgedeckt') : misses.length ? misses.length + ' Fehler' : 'fehlerfrei')) + '</p>' +
       '<p class="ov-pts"><b class="num">+' + sc.pts + '</b> Punkte</p>' +
       (g.skript ? '<div class="notes sol"><h3>' + U.icon('i-book') + 'Lösungsweg ' + g.nr + '</h3><div>' + g.tip + '</div></div>' : notesHtml(notesOf(skipped ? [g.tip] : misses), 3)) +
       '<div class="ov-actions">' +
@@ -520,15 +578,15 @@
     var e = $('[data-end]', box); if (e) e.addEventListener('click', function () { closeOverlay(); endRun(); });
   }
 
-  function practiceDone(g, level, sec, sc, skipped, misses) {
+  function practiceDone(g, level, sec, sc, skipped, misses, fails) {
     var box = overlay(
-      '<div class="ov-ico ' + (skipped ? 'skip' : 'win') + '">' + U.icon(skipped ? 'i-skip' : 'i-check') + '</div>' +
-      '<h2>' + (skipped ? 'Übersprungen' : 'Geschafft!') + '</h2>' +
+      '<div class="ov-ico ' + (skipped || fails ? 'skip' : 'win') + '">' + U.icon(skipped || fails ? 'i-skip' : 'i-check') + '</div>' +
+      '<h2>' + (skipped ? 'Übersprungen' : fails ? 'Teilweise aufgedeckt' : 'Geschafft!') + '</h2>' +
       (skipped ? '' : starsSvg(sc.stars)) +
       '<p class="ov-sub">' + U.esc(g.name) + ' · ' + ['', 'Leicht', 'Mittel', 'Schwer'][level] + ' · ' + fmt(sec) + '</p>' +
       notesHtml(notesOf(skipped ? [g.tip] : misses), 4) +
       '<div class="ov-actions"><button class="btn ghost" type="button" data-menu>' + U.icon('i-home') + '<span>Menü</span></button>' +
-      (level < 3 && !skipped ? '<button class="btn ghost" type="button" data-up>' + U.icon('i-up') + '<span>Schwerer</span></button>' : '') +
+      (level < 3 && !skipped && !fails ? '<button class="btn ghost" type="button" data-up>' + U.icon('i-up') + '<span>Schwerer</span></button>' : '') +
       '<button class="btn primary" type="button" data-focus data-again>' + U.icon('i-restart') + '<span>Noch mal</span></button></div>',
       { cls: 'pop', onEsc: function () { closeOverlay(); toMenu(); } });
     $('[data-menu]', box).addEventListener('click', function () { closeOverlay(); toMenu(); });
@@ -538,7 +596,7 @@
 
   function endRun() {
     stopTick();
-    var r = run, best = store.d.best[r.mode] || 0, solved = r.log.filter(function (l) { return !l.skipped; }).length;
+    var r = run, best = store.d.best[r.mode] || 0, solved = r.log.filter(function (l) { return !l.skipped && !l.fails; }).length;
     var rec = r.score > best && solved > 0;
     if (rec) { store.d.best[r.mode] = r.score; store.save(); }
     var rows = r.log.map(function (l, i) {
@@ -701,6 +759,15 @@
   function showTip() {
     if (!run || !run.cur) return;
     var g = run.cur.g;
+    /* Skript-Aufgaben: Der Merkzettel ist der komplette Lösungsweg. Vorher ansehen = Aufgabe gilt als aufgedeckt. */
+    if (g.skript && ctx && !ctx.isDone() && !ctx.peeked) {
+      var ask = overlay('<div class="ov-ico tip">' + U.icon('i-bulb') + '</div><h2>Lösungsweg ansehen?</h2>' +
+        '<p class="ov-sub">Der Merkzettel zeigt bei Skript-Aufgaben die komplette Lösung. Wenn du ihn jetzt öffnest, gilt die Aufgabe als aufgedeckt und bekommt keinen Haken.</p>' +
+        '<div class="ov-actions"><button class="btn ghost" type="button" data-peek>Trotzdem zeigen</button><button class="btn primary" type="button" data-focus data-close>' + U.icon('i-play') + '<span>Selbst lösen</span></button></div>', { cls: 'pop', onEsc: closeOverlay });
+      $('[data-close]', ask).addEventListener('click', closeOverlay);
+      $('[data-peek]', ask).addEventListener('click', function () { ctx.peeked = true; ctx.fails++; closeOverlay(); showTip(); });
+      return;
+    }
     var box = overlay('<div class="ov-ico tip">' + U.icon('i-bulb') + '</div><h2>' + (g.skript ? 'Lösungsweg ' + g.nr : 'Merkzettel') + '</h2><div class="tipbody">' + (g.tip || '') + '</div>' +
       '<div class="ov-actions"><button class="btn primary" type="button" data-focus data-close>' + U.icon('i-check') + '<span>Weiter</span></button></div>', { cls: 'pop', onEsc: closeOverlay });
     $('[data-close]', box).addEventListener('click', closeOverlay);
@@ -727,7 +794,7 @@
       } else toMenu();
     });
     $('#btnSkip').addEventListener('click', function () { if (ctx && !ctx.isDone()) finishRound(true); });
-    $('#btnReroll').addEventListener('click', function () { if (run && run.cur && ctx && !ctx.isDone()) { sfx.tap(); var m = ctx.misses.slice(); mount(run.cur.g, run.cur.level); ctx.misses = m; } });
+    $('#btnReroll').addEventListener('click', function () { if (run && run.cur && ctx && !ctx.isDone()) { sfx.tap(); var m = ctx.misses.slice(), f = ctx.fails; mount(run.cur.g, run.cur.level); ctx.misses = m; ctx.fails = f; } });
     $('#btnTip').addEventListener('click', showTip);
   }
 

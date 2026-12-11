@@ -8,6 +8,8 @@
   function clock(host, x, n, want, note, next) {
     var c = U.el('div', 'clock'); c.style.setProperty('--n', n);
     var hand = U.el('i', 'hand'); c.appendChild(hand); c.appendChild(U.el('i', 'hub'));
+    x.budget(2);
+    x.onReveal(function () { c.dataset.done = 1; U.$$('.cnum', c).forEach(function (b) { if (Number(b.textContent) === want) b.classList.add('reveal'); }); hand.style.transform = 'rotate(' + (360 * want / n) + 'deg)'; });
     for (var k = 0; k < n; k++) (function (k) {
       var b = U.el('button', 'cnum', String(k)); b.type = 'button';
       var ang = (k / n) * 2 * Math.PI;
@@ -17,7 +19,7 @@
         if (x.isDone() || c.dataset.done) return;
         hand.style.transform = 'rotate(' + (360 * k / n) + 'deg)';
         if (k === want) { c.dataset.done = 1; b.classList.add('good'); x.sfx.ok(); x.timeout(next, x.reduce() ? 200 : 650); }
-        else { b.classList.add('bad'); x.miss(note); x.shake(c); x.timeout(function () { b.classList.remove('bad'); }, 700); }
+        else { b.classList.add('bad'); x.shake(c); x.timeout(function () { b.classList.remove('bad'); }, 700); x.miss(note); }
       });
       c.appendChild(b);
     })(k);
