@@ -64,10 +64,15 @@
             b.textContent = on[m] ? '1' : ''; b.classList.toggle('on', !!on[m]); b.classList.remove('bad', 'miss');
           });
         });
+        x.budget(2);
+        x.onReveal(function () {
+          $$('.kvc', t).forEach(function (b) { var m = Number(b.dataset.m), want = ones.indexOf(m) >= 0; if (!!on[m] !== want) b.classList.add('reveal'); on[m] = want; b.textContent = want ? '1' : ''; b.classList.toggle('on', want); });
+        });
         W.checkBtn(host, 'Prüfen', function () {
+          if (x.isDone()) return;
           var bad = 0;
-          $$('.kvc', t).forEach(function (b) { var m = Number(b.dataset.m), want = ones.indexOf(m) >= 0; if (!!on[m] !== want) { bad++; b.classList.add(want ? 'miss' : 'bad'); } });
-          if (bad) { x.miss('Ein Term wie x₁ ∧ x̄₃ ist 1 in allen Feldern mit x₁ = 1 und x₃ = 0, egal welchen Wert die übrigen Variablen haben.'); x.shake(wrap); x.status(bad === 1 ? 'Ein Feld stimmt nicht (rot = zu viel, gestrichelt = fehlt).' : bad + ' Felder stimmen nicht (rot = zu viel, gestrichelt = fehlt).', 'bad'); return; }
+          $$('.kvc', t).forEach(function (b) { var m = Number(b.dataset.m), want = ones.indexOf(m) >= 0; if (!!on[m] !== want) bad++; });
+          if (bad) { x.shake(wrap); x.status(bad === 1 ? 'Ein Feld stimmt noch nicht.' : bad + ' Felder stimmen noch nicht.', 'bad'); x.miss('Ein Term wie x₁ ∧ x̄₃ ist 1 in allen Feldern mit x₁ = 1 und x₃ = 0, egal welchen Wert die übrigen Variablen haben.'); return; }
           $$('.kvc', t).forEach(function (b) { b.classList.add('lock'); if (!b.textContent) b.textContent = '0'; });
           x.sfx.ok(); x.timeout(next, 500);
         });

@@ -82,12 +82,14 @@
         tb.appendChild(tr);
       }
       var wrap = U.el('div', 'sk-ttwrap'); wrap.appendChild(t); host.appendChild(wrap);
+      x.budget(2);
+      x.onReveal(function () { cells.forEach(function (c) { if (c.v !== c.ans) c.b.classList.add('reveal'); c.v = c.ans; c.b.textContent = c.ans ? 'w' : 'f'; c.b.className = c.b.className.replace(/ ?(on|off)\b/g, '') + (c.ans ? ' on' : ' off'); }); });
       W.checkBtn(host, 'Tafel prüfen', function () {
         if (x.isDone()) return;
         if (cells.some(function (c) { return c.v === null; })) { x.status('Bitte jedes Feld mit w oder f füllen.', 'warn'); return; }
         var bad = cells.filter(function (c) { return c.v !== c.ans; });
-        cells.forEach(function (c) { if (c.v === c.ans) { c.lock = true; c.b.classList.add('good'); c.b.classList.remove('bad'); } else c.b.classList.add('bad'); });
-        if (bad.length) { x.miss(note); x.shake(wrap); x.status(bad.length + (bad.length === 1 ? ' Feld stimmt' : ' Felder stimmen') + ' noch nicht.', 'bad'); return; }
+        if (bad.length) { x.shake(wrap); x.status(bad.length + (bad.length === 1 ? ' Feld stimmt' : ' Felder stimmen') + ' noch nicht. Welche, verrät die Tafel nicht.', 'bad'); x.miss(note); return; }
+        cells.forEach(function (c) { c.lock = true; c.b.classList.add('good'); });
         x.sfx.ok(); x.status(''); x.timeout(next, 400);
       });
     };
@@ -120,12 +122,14 @@
         tb.appendChild(tr);
       });
       var wrap = U.el('div', 'sk-ttwrap'); wrap.appendChild(t); host.appendChild(wrap);
+      x.budget(2);
+      x.onReveal(function () { cells.forEach(function (c) { if (el[c.v] !== c.ans) c.b.classList.add('reveal'); c.v = el.indexOf(c.ans); c.b.textContent = c.ans; c.b.classList.remove('bad'); }); });
       W.checkBtn(host, 'Tafel prüfen', function () {
         if (x.isDone()) return;
         if (cells.some(function (c) { return c.v < 0; })) { x.status('Bitte jedes leere Feld füllen (antippen wechselt a, b, c, d).', 'warn'); return; }
         var bad = cells.filter(function (c) { return el[c.v] !== c.ans; });
         cells.forEach(function (c) { if (el[c.v] === c.ans) { c.lock = true; c.b.classList.add('good'); c.b.classList.remove('bad'); } else c.b.classList.add('bad'); });
-        if (bad.length) { x.miss(note); x.shake(wrap); x.status(bad.length + (bad.length === 1 ? ' Feld stimmt' : ' Felder stimmen') + ' noch nicht. Tipp: In jeder Zeile und Spalte steht jedes Element genau einmal.', 'bad'); return; }
+        if (bad.length) { x.shake(wrap); x.status(bad.length + (bad.length === 1 ? ' Feld stimmt' : ' Felder stimmen') + ' noch nicht. Tipp: In jeder Zeile und Spalte steht jedes Element genau einmal.', 'bad'); x.miss(note); return; }
         x.sfx.ok(); x.status(''); x.timeout(next, 400);
       });
     };
@@ -153,11 +157,13 @@
         row.appendChild(b);
       });
       if (window.MA_TEST) row._ans = ans;
+      x.budget(2);
+      x.onReveal(function () { U.$$('.bit', row).forEach(function (b, i) { if (v[i] !== ans[i]) b.classList.add('reveal'); v[i] = ans[i]; b.setAttribute('aria-pressed', String(!!ans[i])); b.querySelector('b').textContent = ans[i]; }); show(); });
       host.appendChild(row); host.appendChild(out); show();
       W.checkBtn(host, 'Polynom prüfen', function () {
         if (x.isDone()) return;
         if (v.join('') === ans.join('')) { x.sfx.ok(); x.status(''); x.timeout(next, 400); }
-        else { x.miss(note); x.shake(row); x.status('Noch nicht richtig. Tipp: In ℤ₂ gilt 1 + 1 = 0.', 'bad'); }
+        else { x.shake(row); x.status('Noch nicht richtig. Tipp: In ℤ₂ gilt 1 + 1 = 0.', 'bad'); x.miss(note); }
       });
     };
   }

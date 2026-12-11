@@ -16,6 +16,8 @@ Läuft im Browser auf Handy, Tablet und Laptop: per Touch, Maus oder Tastatur (Z
 - **Einzeln üben**: jedes Minispiel direkt auf Leicht, Mittel oder Schwer
 - **Skript-Aufgaben**: die Original-Aufgaben 7.1 bis 7.123 vom Ende des Skripts, jede in kleine Schritte zerlegt, danach der komplette Lösungsweg (7.96 fehlt, weil der Zähler im Skript unleserlich ist)
 
+Raten lohnt sich nicht: Bei Auswahlfragen gibt es einen Versuch, bei Tafeln (w/f, KV, Venn, Mengen) zwei und bei Zahlenfeldern drei. Danach wird die Lösung aufgedeckt, der Schritt zählt nicht und die Aufgabe bekommt keine Sterne. Tafeln verraten nur, wie viele Felder falsch sind, nicht welche. Bei Skript-Aufgaben gilt auch das vorherige Öffnen des Lösungswegs als aufgedeckt.
+
 Alles ist ohne Taschenrechner lösbar, wie in der Klausur: Ergebnisse sind exakt (Brüche als 3/4, Wurzeln, e und ln als Auswahl).
 
 ## Die Minispiele

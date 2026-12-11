@@ -600,3 +600,24 @@ sup, sub { font-size: 0.72em; line-height: 0; }
   .sk-text { font-size: 0.95rem; }
 }
 .sk-circ text.lf { text-anchor: end; } .sk-circ text.lo { text-anchor: start; }
+
+/* ---------- Versuche aufgebraucht: Lösung aufdecken ---------- */
+.revealed > *:not(.revealbox) { pointer-events: none; }
+.revealed .keypad { opacity: 0.45; }
+.revealbox {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s2); text-align: center; padding: var(--s3) var(--s4);
+  border-radius: var(--r-lg); border: 1px solid rgb(255 209 102 / 0.45); background: linear-gradient(160deg, rgb(255 209 102 / 0.16), rgb(255 255 255 / 0.03));
+  box-shadow: var(--sh-inset), var(--sh-1); animation: enter var(--t-med) var(--ease-out);
+}
+.revealbox p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.revealbox .rv-h { display: inline-flex; align-items: center; gap: 8px; color: var(--warn); font-size: 1.02rem; }
+.revealbox .rv-h .i { width: 20px; height: 20px; }
+.revealbox .rv-note { color: var(--text); }
+.reduce .revealbox { animation: none; }
+.opt.reveal, .nf.reveal, .tcell.reveal, .kvc.reveal, .tog.reveal, .nchip.reveal, .cnum.reveal, .bit.reveal {
+  border-color: var(--warn) !important; box-shadow: 0 0 0 3px rgb(255 209 102 / 0.35), var(--sh-1) !important;
+}
+.opt.reveal { background: rgb(255 209 102 / 0.14); }
+.opt.reveal::after { content: "richtig"; margin-left: auto; padding: 2px 8px; border-radius: var(--r-pill); font-size: 0.75rem; font-weight: 800; background: var(--warn); color: #3a2a00; }
+.nf.reveal { background: rgb(255 209 102 / 0.14); }
+svg.reveal .vreg.on { stroke: var(--warn); stroke-width: 3; }
