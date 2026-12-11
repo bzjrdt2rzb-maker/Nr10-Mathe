@@ -14,6 +14,9 @@ Läuft im Browser auf Handy, Tablet und Laptop: per Touch, Maus oder Tastatur (Z
 - **Endlos**: so lange du willst
 - **Kapitel spielen**: 5 Aufgaben aus einem Kapitel
 - **Einzeln üben**: jedes Minispiel direkt auf Leicht, Mittel oder Schwer
+- **Skript-Aufgaben**: die Original-Aufgaben 7.1 bis 7.123 vom Ende des Skripts, jede in kleine Schritte zerlegt, danach der komplette Lösungsweg (7.96 fehlt, weil der Zähler im Skript unleserlich ist)
+
+Alles ist ohne Taschenrechner lösbar, wie in der Klausur: Ergebnisse sind exakt (Brüche als 3/4, Wurzeln, e und ln als Auswahl).
 
 ## Die Minispiele
 
@@ -46,7 +49,7 @@ Die Inhalte folgen dem Skript und den Aufschrieben zur Vorlesung Mathematik 1 (D
 
 ## Technik
 
-Ohne Build-Schritt: `index.html`, `style.css`, `app.js` (Menü, Runden, Punkte, Ton, Bausteine wie Antwortkarten und Zahlenfeld mit Tastenfeld) und je Kapitel eine Datei in `games/`. Alle Grafiken sind SVG, alle Töne werden per WebAudio erzeugt. „Animationen aus“ reduziert Bewegung. Fortschritt und Rekorde werden im Browser gespeichert.
+Ohne Build-Schritt: `index.html`, `style.css`, `app.js` (Menü, Runden, Punkte, Ton, Bausteine wie Antwortkarten und Zahlenfeld mit Tastenfeld) und je Kapitel eine Datei in `games/`, dazu `games/skript.js` mit den Skript-Aufgaben. Alle Grafiken sind SVG, alle Töne werden per WebAudio erzeugt. „Animationen aus“ reduziert Bewegung. Fortschritt und Rekorde werden im Browser gespeichert.
 
 Neues Minispiel: in der passenden Datei in `games/` ein `MA.register({ id, ch, name, short, how, tip, par, make })` anlegen und in `index.html` ein Symbol `g-<id>` ergänzen.
 
